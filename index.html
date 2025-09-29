@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Laboratorio: Segunda Ley de Newton (F = m·a)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --bg:#0b0f16; --panel:#111827; --muted:#6b7280; --text:#e5e7eb; --brand:#60a5fa; --accent:#34d399; --warn:#f59e0b;
+      --card:#0f172a; --chip:#1f2937; --ok:#10b981; --err:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    h1,h2{margin:0 0 .5rem}
+    h1{font-size:1.6rem}
+    h2{font-size:1.1rem;color:#d1d5db}
+    p{color:#cbd5e1}
+    .wrap{max-width:1120px;margin:0 auto;padding:16px}
+    .grid{display:grid;gap:16px}
+    .g2{grid-template-columns:1.1fr 1fr}
+    .g3{grid-template-columns:repeat(3,1fr)}
+    @media (max-width: 980px){.g2,.g3{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+    label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:6px}
+    input,select,button,details{font:inherit}
+    input,select{width:100%;padding:10px 12px;background:#0b1220;color:var(--text);border:1px solid #1f2937;border-radius:12px;outline:none}
+    input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgb(96 165 250 / 20%)}
+    .mini{font-size:.8rem}
+    button{padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg, #111827,#0b1220);color:var(--text);cursor:pointer}
+    button.primary{background:linear-gradient(180deg, #2563eb,#1d4ed8);border:0}
+    button.ghost{background:#0b1220}
+    button.warn{background:linear-gradient(180deg,#f59e0b,#d97706);border:0}
+    .chip{display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;background:var(--chip);border:1px solid rgba(255,255,255,.06);font-size:.8rem}
+    .badge{display:inline-block;background:#0b1220;border:1px solid #1f2937;color:#cbd5e1;padding:3px 8px;border-radius:999px;font-size:.72rem}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    .tabs button{padding:8px 12px}
+    .tabs button.active{background:linear-gradient(180deg,#334155,#1f2937)}
+    .hint{font-size:.82rem;color:#a5b4fc}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,.08);text-align:right}
+    th{text-align:center;font-weight:600;color:#cbd5e1}
+    td:first-child,th:first-child{text-align:center}
+    .scroll{max-height:280px;overflow:auto;border:1px solid rgba(255,255,255,.06);border-radius:12px}
+    .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;background:#0b1220;border:1px solid #1f2937;padding:2px 6px;border-radius:6px}
+    .footer{opacity:.7;font-size:.8rem;margin-top:10px}
+    .sim-canvas{height:260px}
+    .anim-canvas{width:100%;height:160px;background:#0b1220;border:1px solid #1f2937;border-radius:12px;display:block}
+    .anim-legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+    .legend-dot{width:10px;height:10px;border-radius:50%}
+    .track-label{font-size:.75rem;color:#9ca3af}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p style='text-align:center;font-weight:bold;margin-bottom:12px'>Rafael Moreno Bañaga</p>
+    <header class="grid g2">
+      <div>
+        <h1>Laboratorio Interactivo — Segunda Ley de Newton</h1>
+        <p class="hint">F = m · a &nbsp;•&nbsp; Movimiento 1D sin fricción • Recolección de datos • Gráficas comparativas • Exportar CSV • Calculadora F/m/a</p>
+        <div class="row" style="margin-top:6px">
+          <span class="chip">Δt <strong id="dt-label">0.10</strong> s</span>
+          <span class="chip">Duración <strong id="T-label">10</strong> s</span>
+          <span class="chip">Condición inicial: v₀ = 0 m/s, x₀ = 0 m</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Controles globales</h2>
+        <div class="row">
+          <div style="flex:1 1 120px"><label>Δt (s)</label><input id="dt" type="number" step="0.01" min="0.01" value="0.10"></div>
+          <div style="flex:1 1 120px"><label>Duración (s)</label><input id="dur" type="number" step="1" min="1" value="10"></div>
+          <div style="flex:1 1 160px"><label>Variable a graficar</label>
+            <select id="yVar">
+              <option value="x">Posición x(t) [m]</option>
+              <option value="v">Velocidad v(t) [m/s]</option>
+              <option value="a">Aceleración a(t) [m/s²]</option>
+            </select>
+          </div>
+          <div><button id="btnClear" class="warn">Limpiar gráficas</button></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="tabs">
+      <button data-tab="exp1" class="active">1) Misma fuerza, distintas masas</button>
+      <button data-tab="exp2">2) Misma masa, distintas fuerzas</button>
+      <button data-tab="calc">Calculadora F, m, a</button>
+      <button data-tab="teo">Guía rápida</button>
+    </section>
+
+    <!-- Experimento 1 -->
+    <section id="exp1" class="grid g2 tab card">
+      <div>
+        <h2>Experimento 1 — Misma fuerza (F), masas distintas (m₁, m₂)</h2>
+        <div class="row">
+          <div style="flex:1 1 160px"><label>Fuerza F (N)</label><input id="e1F" type="number" step="0.1" value="10"></div>
+          <div style="flex:1 1 160px"><label>Masa m₁ (kg)</label><input id="e1m1" type="number" step="0.1" min="0.1" value="1.0"></div>
+          <div style="flex:1 1 160px"><label>Masa m₂ (kg)</label><input id="e1m2" type="number" step="0.1" min="0.1" value="2.5"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="e1Run" class="primary">Simular y añadir a gráfica</button>
+          <button id="e1Preset" class="ghost">Ejemplo rápido</button>
+          <span class="badge">a₁ = F/m₁</span>
+          <span class="badge">a₂ = F/m₂</span>
+        </div>
+        <canvas id="chart1" class="sim-canvas"></canvas>
+        <div class="card" style="margin-top:8px">
+          <h2 style="margin-bottom:6px">Animación (E1)</h2>
+          <canvas id="e1Anim" class="anim-canvas" aria-label="Animación experimento 1"></canvas>
+          <div class="row" style="margin-top:8px">
+            <button id="e1Play" class="primary" type="button">▶︎ Reproducir / Pausa</button>
+            <button id="e1Reset" class="ghost" type="button">Reiniciar</button>
+            <span class="track-label">Se simula x(t)=½·a·t² con v₀=x₀=0.</span>
+          </div>
+          <div class="anim-legend">
+            <span class="chip"><span class="legend-dot" style="background:hsl(200 80% 60%)"></span> Objeto 1 (m₁)</span>
+            <span class="chip"><span class="legend-dot" style="background:hsl(20 80% 60%)"></span> Objeto 2 (m₂)</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Datos (última simulación E1)</h2>
+        <div class="row">
+          <button id="e1Export">Exportar CSV</button>
+        </div>
+        <div class="scroll" id="e1TableWrap"></div>
+      </div>
+    </section>
+
+    <!-- Experimento 2 -->
+    <section id="exp2" class="grid g2 tab card" style="display:none">
+      <div>
+        <h2>Experimento 2 — Misma masa (m), fuerzas distintas (F₁, F₂)</h2>
+        <div class="row">
+          <div style="flex:1 1 160px"><label>Masa m (kg)</label><input id="e2m" type="number" step="0.1" min="0.1" value="2.0"></div>
+          <div style="flex:1 1 160px"><label>Fuerza F₁ (N)</label><input id="e2F1" type="number" step="0.1" value="5"></div>
+          <div style="flex:1 1 160px"><label>Fuerza F₂ (N)</label><input id="e2F2" type="number" step="0.1" value="12"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="e2Run" class="primary">Simular y añadir a gráfica</button>
+          <button id="e2Preset" class="ghost">Ejemplo rápido</button>
+          <span class="badge">a₁ = F₁/m</span>
+          <span class="badge">a₂ = F₂/m</span>
+        </div>
+        <canvas id="chart2" class="sim-canvas"></canvas>
+      <div class="card" style="margin-top:8px">
+        <h2 style="margin-bottom:6px">Animación (E2)</h2>
+        <canvas id="e2Anim" class="anim-canvas" aria-label="Animación experimento 2"></canvas>
+        <div class="row" style="margin-top:8px">
+          <button id="e2Play" class="primary" type="button">▶︎ Reproducir / Pausa</button>
+          <button id="e2Reset" class="ghost" type="button">Reiniciar</button>
+          <span class="track-label">Se simula x(t)=½·a·t² con v₀=x₀=0.</span>
+        </div>
+        <div class="anim-legend">
+          <span class="chip"><span class="legend-dot" style="background:hsl(140 80% 60%)"></span> Objeto 1 (F₁)</span>
+          <span class="chip"><span class="legend-dot" style="background:hsl(300 80% 60%)"></span> Objeto 2 (F₂)</span>
+        </div>
+      </div>
+      </div>
+      <div class="card">
+        <h2>Datos (última simulación E2)</h2>
+        <div class="row">
+          <button id="e2Export">Exportar CSV</button>
+        </div>
+        <div class="scroll" id="e2TableWrap"></div>
+      </div>
+    </section>
+
+    <!-- Calculadora -->
+    <section id="calc" class="grid g2 tab card" style="display:none">
+      <div>
+        <h2>Calculadora F, m, a (F = m · a)</h2>
+        <div class="row">
+          <div style="flex:1 1 160px"><label>Fuerza F (N)</label><input id="cF" type="number" step="0.01" placeholder="?"></div>
+          <div style="flex:1 1 160px"><label>Masa m (kg)</label><input id="cM" type="number" step="0.01" placeholder="?"></div>
+          <div style="flex:1 1 160px"><label>Aceleración a (m/s²)</label><input id="cA" type="number" step="0.01" placeholder="?"></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="cSolve" class="primary">Resolver variable faltante</button>
+          <button id="cClear" class="ghost">Limpiar</button>
+        </div>
+        <p id="cOut" class="hint"></p>
+      </div>
+      <div class="card">
+        <h2>Consejos</h2>
+        <ul>
+          <li>Completa <em>exactamente dos</em> casillas y deja una vacía; se resolverá automáticamente.</li>
+          <li>Unidades: N = kg·m/s²</li>
+          <li>Si m = 0 o a = 0, F = 0 (en este modelo ideal sin fricción).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Guía teórica -->
+    <section id="teo" class="card tab" style="display:none">
+      <h2>Guía rápida de la actividad</h2>
+      <ol>
+        <li><strong>Elige Δt</strong> (tamaño de paso) y <strong>Duración</strong>. El modelo integra con v(t+Δt)=v(t)+a·Δt y x(t+Δt)=x(t)+v(t)·Δt.</li>
+        <li>En E1 fija F y compara dos masas; en E2 fija m y compara dos fuerzas.</li>
+        <li>Usa “Simular y añadir a gráfica” para superponer corridas. Cambia la variable graficada (x, v o a) arriba.</li>
+        <li>Revisa y exporta la tabla (CSV) para tus reportes.</li>
+      </ol>
+      <p class="footer">Autor: Tú. Este recurso es libre para uso educativo.</p>
+    </section>
+
+  </div>
+
+<script>
+(function(){
+  const $ = (sel) => document.querySelector(sel);
+  const fmt = (n, p=3) => Number(n).toFixed(p);
+
+  // Tabs
+  document.querySelectorAll('.tabs button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab').forEach(s=>s.style.display = (s.id===tab)?'grid':'none');
+      if(tab==='teo' || tab==='calc') document.querySelector('#'+tab).style.display='block';
+    });
+  });
+
+  // Global controls
+  const dtInput = $('#dt');
+  const durInput = $('#dur');
+  const yVarSel = $('#yVar');
+  const dtLabel = $('#dt-label');
+  const TLabel = $('#T-label');
+  dtInput.addEventListener('input',()=>{dtLabel.textContent = dtInput.value});
+  durInput.addEventListener('input',()=>{TLabel.textContent = durInput.value});
+  $('#btnClear').addEventListener('click',()=>{clearCharts();});
+
+  function integrate({F=0,m=1,dt=0.1,T=10}){
+    const a = F/m;
+    let t=0, x=0, v=0;
+    const rows = [];
+    while(t<=T+1e-9){
+      rows.push({t:+fmt(t,2), x, v, a});
+      v += a*dt;
+      x += v*dt; // nota: usa v(t+Δt); también podrías usar semiexplícito para mayor realismo
+      t += dt;
+    }
+    return rows;
+  }
+
+  function tableHTML(rows){
+    let html = '<table><thead><tr><th>t (s)</th><th>x (m)</th><th>v (m/s)</th><th>a (m/s²)</th></tr></thead><tbody>';
+    for(const r of rows){
+      html += `<tr><td>${fmt(r.t,2)}</td><td>${fmt(r.x)}</td><td>${fmt(r.v)}</td><td>${fmt(r.a)}</td></tr>`;
+    }
+    html += '</tbody></table>';
+    return html;
+  }
+
+  function toCSV(rows){
+    const head = 't (s),x (m),v (m/s),a (m/s^2)\n';
+    const body = rows.map(r=>`${r.t},${r.x},${r.v},${r.a}`).join('\n');
+    return head+body;
+  }
+
+  function download(name, text){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text],{type:'text/csv'}));
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  // Charts (Chart.js)
+  const gridCfg = {
+    grid:{color:'rgba(255,255,255,0.08)'},
+    ticks:{color:'#cbd5e1'}
+  };
+  const legendCfg = {labels:{color:'#e5e7eb'}};
+  const baseOpts = (ylabel)=>({
+    responsive:true,
+    animation:false,
+    plugins:{legend:legendCfg, tooltip:{mode:'nearest', intersect:false}},
+    scales:{
+      x:{title:{display:true,text:'Tiempo (s)',color:'#e5e7eb'}, ...gridCfg},
+      y:{title:{display:true,text:ylabel,color:'#e5e7eb'}, ...gridCfg}
+    }
+  });
+
+  function newChart(ctx, ylabel){
+    return new Chart(ctx, {
+      type:'line',
+      data:{labels:[], datasets:[]},
+      options: baseOpts(ylabel)
+    });
+  }
+
+  const chart1 = newChart($('#chart1'), 'x (m)');
+  const chart2 = newChart($('#chart2'), 'x (m)');
+
+  function updateYAxis(chart){
+    const map = {x:'Posición x (m)', v:'Velocidad v (m/s)', a:'Aceleración a (m/s²)'};
+    chart.options.scales.y.title.text = map[yVarSel.value];
+    chart.update();
+  }
+
+  yVarSel.addEventListener('change',()=>{updateYAxis(chart1); updateYAxis(chart2);});
+
+  function addRunToChart(chart, rows, label){
+    // Labels = eje tiempo de la corrida más larga
+    const t = rows.map(r=>r.t);
+    chart.data.labels = (t.length>chart.data.labels.length)? t : chart.data.labels;
+
+    const yKey = yVarSel.value;
+    const y = rows.map(r=>r[yKey]);
+    const hue = Math.floor(Math.random()*360);
+    chart.data.datasets.push({
+      label,
+      data:y,
+      borderColor:`hsl(${hue} 70% 60%)`,
+      backgroundColor:`hsl(${hue} 70% 60% / .15)`,
+      fill:true,
+      pointRadius:0,
+      tension:.2
+    });
+    chart.update();
+  }
+
+  function clearCharts(){
+    [chart1, chart2].forEach(ch=>{ch.data.labels=[]; ch.data.datasets=[]; ch.update();});
+  }
+
+  // EXPERIMENTO 1
+  let lastE1 = [];
+  $('#e1Run').addEventListener('click',()=>{
+    const F = parseFloat($('#e1F').value);
+    const m1 = Math.max(0.01, parseFloat($('#e1m1').value));
+    const m2 = Math.max(0.01, parseFloat($('#e1m2').value));
+    const dt = Math.max(0.001, parseFloat(dtInput.value));
+    const T = Math.max(dt, parseFloat(durInput.value));
+    const r1 = integrate({F,m:m1,dt,T});
+    const r2 = integrate({F,m:m2,dt,T});
+    lastE1 = r1; // por defecto mostramos la primera en la tabla
+    $('#e1TableWrap').innerHTML = tableHTML(r1);
+    addRunToChart(chart1, r1, `E1: F=${F}N, m=${m1}kg`);
+    addRunToChart(chart1, r2, `E1: F=${F}N, m=${m2}kg`);
+  });
+
+  $('#e1Preset').addEventListener('click',()=>{
+    $('#e1F').value = 8; $('#e1m1').value = 1; $('#e1m2').value = 4; dtInput.value=0.1; durInput.value=10; dtLabel.textContent='0.10'; TLabel.textContent='10';
+  });
+
+  $('#e1Export').addEventListener('click',()=>{
+    if(!lastE1.length) return alert('Primero ejecuta una simulación.');
+    download('E1_datos.csv', toCSV(lastE1));
+  });
+
+  // EXPERIMENTO 2
+  let lastE2 = [];
+  $('#e2Run').addEventListener('click',()=>{
+    const m = Math.max(0.01, parseFloat($('#e2m').value));
+    const F1 = parseFloat($('#e2F1').value);
+    const F2 = parseFloat($('#e2F2').value);
+    const dt = Math.max(0.001, parseFloat(dtInput.value));
+    const T = Math.max(dt, parseFloat(durInput.value));
+    const r1 = integrate({F:F1,m,dt,T});
+    const r2 = integrate({F:F2,m,dt,T});
+    lastE2 = r1;
+    $('#e2TableWrap').innerHTML = tableHTML(r1);
+    addRunToChart(chart2, r1, `E2: m=${m}kg, F=${F1}N`);
+    addRunToChart(chart2, r2, `E2: m=${m}kg, F=${F2}N`);
+  });
+
+  $('#e2Preset').addEventListener('click',()=>{
+    $('#e2m').value = 2; $('#e2F1').value = 4; $('#e2F2').value = 12; dtInput.value=0.1; durInput.value=10; dtLabel.textContent='0.10'; TLabel.textContent='10';
+  });
+
+  $('#e2Export').addEventListener('click',()=>{
+    if(!lastE2.length) return alert('Primero ejecuta una simulación.');
+    download('E2_datos.csv', toCSV(lastE2));
+  });
+
+  // CALCULADORA
+  const cF=$('#cF'), cM=$('#cM'), cA=$('#cA');
+  $('#cClear').addEventListener('click',()=>{cF.value=''; cM.value=''; cA.value=''; $('#cOut').textContent='';});
+  $('#cSolve').addEventListener('click',()=>{
+    const hasF = cF.value!==''; const hasM = cM.value!==''; const hasA = cA.value!=='';
+    const count = [hasF,hasM,hasA].filter(Boolean).length;
+    if(count!==2){ $('#cOut').textContent='Completa exactamente dos casillas.'; return; }
+    let F = parseFloat(cF.value), m = parseFloat(cM.value), a = parseFloat(cA.value);
+    if(!hasF){ F = m*a; cF.value = fmt(F,4); $('#cOut').textContent=`F = m · a = ${m} · ${a} = ${fmt(F,4)} N`; }
+    else if(!hasM){ if(a===0){ $('#cOut').textContent='a debe ser diferente de 0 para calcular m.'; return;} m = F/a; cM.value = fmt(m,4); $('#cOut').textContent=`m = F / a = ${F} / ${a} = ${fmt(m,4)} kg`; }
+    else if(!hasA){ if(m===0){ $('#cOut').textContent='m debe ser diferente de 0 para calcular a.'; return;} a = F/m; cA.value = fmt(a,4); $('#cOut').textContent=`a = F / m = ${F} / ${m} = ${fmt(a,4)} m/s²`; }
+  });
+
+  // ===== Animaciones (E1 & E2) =====
+  function setupAnimation(canvas, getParams){
+    const ctx = canvas.getContext('2d');
+    let playing=false, t0=0, t=0, rafId=null;
+
+    function drawFrame(objs, T){
+      const {width, height} = canvas.getBoundingClientRect();
+      // Ajusta tamaño canvas para alta DPI
+      const dpr = window.devicePixelRatio||1; canvas.width = Math.floor(width*dpr); canvas.height = Math.floor(height*dpr); ctx.scale(dpr,dpr);
+      ctx.clearRect(0,0,width,height);
+
+      // Calcular escala espacial acorde a la mayor aceleración
+      const maxA = Math.max(...objs.map(o=>Math.abs(o.F/o.m)));
+      const xmax = 0.5*maxA*T*T*1.05 + 0.01; // margen 5%
+      const pxpm = (width-40)/Math.max(xmax,0.1); // px por metro
+
+      // Pista
+      ctx.fillStyle = '#111827'; ctx.fillRect(20, height-40, width-40, 4);
+
+      // Dibujar cada objeto
+      objs.forEach((o, i)=>{
+        const a = o.F/o.m;
+        const x = 0.5*a*t*t; // m
+        const px = 20 + Math.max(0, Math.min((x*pxpm), width-60));
+        const y = height-60 - i*26;
+        ctx.fillStyle = o.color; ctx.strokeStyle = 'rgba(255,255,255,.25)';
+        const size = 18 + Math.min(12, o.m); // masa sugiere tamaño
+        ctx.beginPath(); ctx.roundRect(px, y, size, size, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e5e7eb'; ctx.font = '12px Inter'; ctx.fillText(`${o.label}  a=${(a).toFixed(2)} m/s²`, px+size+6, y+size-4);
+      });
+
+      // Tiempo
+      ctx.fillStyle = '#9ca3af'; ctx.font = '12px Inter'; ctx.fillText(`t = ${t.toFixed(2)} s`, width-90, 18);
+    }
+
+    function loop(now){
+      if(!playing){ return; }
+      if(!t0) t0 = now;
+      const dt = (now - t0)/1000; // s
+      t = dt;
+      const {objs, T} = getParams();
+      drawFrame(objs, T);
+      if(t>=T){ playing=false; t0=0; cancelAnimationFrame(rafId); return; }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    return {
+      play(){ if(playing){ playing=false; cancelAnimationFrame(rafId); return; } playing=true; t0=0; rafId=requestAnimationFrame(loop); },
+      reset(){ playing=false; t0=0; t=0; const {objs, T} = getParams(); drawFrame(objs, T); }
+    };
+  }
+
+  // E1 Anim
+  const e1Anim = setupAnimation($('#e1Anim'), ()=>{
+    const F = parseFloat($('#e1F').value);
+    const m1 = Math.max(0.01, parseFloat($('#e1m1').value));
+    const m2 = Math.max(0.01, parseFloat($('#e1m2').value));
+    const T = Math.max(0.01, parseFloat($('#dur').value));
+    return {
+      objs:[
+        {m:m1, F:F, label:`m₁=${m1}kg`, color:'hsl(200 80% 60%)'},
+        {m:m2, F:F, label:`m₂=${m2}kg`, color:'hsl(20 80% 60%)'}
+      ], T
+    };
+  });
+  $('#e1Play').addEventListener('click',()=>e1Anim.play());
+  $('#e1Reset').addEventListener('click',()=>e1Anim.reset());
+
+  // E2 Anim
+  const e2Anim = setupAnimation($('#e2Anim'), ()=>{
+    const m = Math.max(0.01, parseFloat($('#e2m').value));
+    const F1 = parseFloat($('#e2F1').value);
+    const F2 = parseFloat($('#e2F2').value);
+    const T = Math.max(0.01, parseFloat($('#dur').value));
+    return {
+      objs:[
+        {m, F:F1, label:`F₁=${F1}N`, color:'hsl(140 80% 60%)'},
+        {m, F:F2, label:`F₂=${F2}N`, color:'hsl(300 80% 60%)'}
+      ], T
+    };
+  });
+  $('#e2Play').addEventListener('click',()=>e2Anim.play());
+  $('#e2Reset').addEventListener('click',()=>e2Anim.reset());
+
+  // Inicializa estado visual
+  e1Anim.reset();
+  e2Anim.reset();
+})();
+</script>
+</body>
+</html>
